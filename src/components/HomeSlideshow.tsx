@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { HomeSlide } from "@/lib/portfolio";
 import {
   useLoadedSlide,
@@ -15,14 +15,18 @@ import {
 
 const AUTOPLAY_INTERVAL_MS = 4200;
 
-// Mirrors .photo-stage-home in globals.css: a frame 74% of the screen high.
-const homeSizes = (slide: HomeSlide) =>
-  `(max-width: 767px) calc(100vw - 3rem), min(calc(100vw - 20rem), calc(74vh * ${(
-    slide.width / slide.height
-  ).toFixed(4)}))`;
+// Match the contained photo within the phone, narrow tablet and desktop stages.
+const homeSizes = (slide: HomeSlide) => {
+  const ratio = (slide.width / slide.height).toFixed(4);
+  return [
+    `(max-width: 767px) min(100vw - 3rem, min(100vw - 3rem, 56svh) * ${ratio})`,
+    `(max-width: 1023px) min(100vw - 18rem, min(100vw - 18rem, 74svh) * ${ratio})`,
+    `min(100vw - 20rem, 74svh * ${ratio})`,
+  ].join(", ");
+};
 
 const controlClass =
-  "text-muted transition-colors hover:text-accent pointer-coarse:min-h-11 pointer-coarse:min-w-11";
+  "whitespace-nowrap text-muted transition-colors hover:text-accent max-md:min-h-11 max-md:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11";
 
 type HomeSlideshowProps = {
   slides: readonly HomeSlide[];
@@ -79,11 +83,6 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
   const currentSlide = slides[shown];
   const previousSlide =
     allowsMotion && previous !== null ? slides[previous] : null;
-  // On phones the frame takes the shape of the tallest slide, so it stays one
-  // size while landscape and portrait photos alternate.
-  const tallestRatio = Math.min(
-    ...slides.map((slide) => slide.width / slide.height),
-  );
 
   return (
     <section
@@ -103,11 +102,7 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
           }
         }}
       >
-        <div
-          className="photo-stage photo-stage-home"
-          style={{ "--photo-ratio": tallestRatio } as CSSProperties}
-          {...swipeHandlers}
-        >
+        <div className="photo-stage photo-stage-home" {...swipeHandlers}>
           {/* Keyed by photo, so the outgoing one keeps its element while it
               fades and the incoming one starts its own fade. */}
           <Image
@@ -140,14 +135,14 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
         </div>
 
         {/* A fixed width, so the controls stay put whatever the photo's shape. */}
-        <figcaption className="mx-auto mt-4 flex w-full max-w-[36rem] items-center justify-between gap-4 text-sm">
+        <figcaption className="mx-auto mt-1 flex w-full max-w-[36rem] items-center justify-between gap-3 text-sm md:mt-4 md:gap-4">
           <Link
             href={currentSlide.href}
-            className="inline-flex items-center text-muted transition-colors hover:text-accent pointer-coarse:min-h-11"
+            className="inline-flex items-center text-balance text-muted transition-colors hover:text-accent max-md:min-h-11 pointer-coarse:min-h-11"
           >
             {currentSlide.albumLabel}
           </Link>
-          <div className="flex items-center gap-2 text-muted">
+          <div className="flex shrink-0 items-center gap-1 text-muted md:gap-2">
             <button
               type="button"
               onClick={() => stepSlide(-1)}
@@ -155,7 +150,7 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
               aria-label="Previous homepage image"
               aria-keyshortcuts="ArrowLeft"
             >
-              <span aria-hidden="true">←</span> Previous
+              <span className="hidden md:inline" aria-hidden="true">← </span>Previous
             </button>
             <span aria-hidden="true">/</span>
             <button
@@ -165,7 +160,7 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
               aria-label="Next homepage image"
               aria-keyshortcuts="ArrowRight"
             >
-              Next <span aria-hidden="true">→</span>
+              Next<span className="hidden md:inline" aria-hidden="true"> →</span>
             </button>
           </div>
         </figcaption>

@@ -82,7 +82,9 @@ figure > button:focus-visible {
 }
 
 .photo-stage-home {
-  max-height: 70svh;
+  /* A stable frame keeps the controls in place as orientations alternate. */
+  aspect-ratio: 1;
+  max-height: 56svh;
 }
 
 @media (min-width: 768px) {
@@ -94,7 +96,18 @@ figure > button:focus-visible {
   }
 
   .photo-stage-home {
+    /* A narrow tablet column can be much shorter than 74svh when square. */
+    aspect-ratio: 1;
+    height: auto;
+    max-height: 74svh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .photo-stage-home {
+    aspect-ratio: auto;
     height: clamp(16rem, 74svh, 62rem);
+    max-height: none;
   }
 }
 
@@ -103,6 +116,7 @@ figure > button:focus-visible {
   .photo-stage,
   .photo-stage-home {
     height: calc(100svh - 2rem);
+    max-height: none;
   }
 }
 

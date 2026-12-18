@@ -119,8 +119,8 @@ export default function PortfolioShell({
             the sidebar scrolls on its own. The padding and matching negative
             margin leave room for focus outlines inside the scrolling box. */}
         <aside className="w-full md:sticky md:top-6 md:-m-2 md:h-fit md:max-h-[calc(100dvh-2rem)] md:w-44 md:flex-none md:self-start md:overflow-y-auto md:p-2 md:[scrollbar-width:thin] lg:w-52">
-          <div className="mt-4 md:mt-0">
-            <div className="mb-4 flex items-center justify-between gap-3 md:block md:pt-2">
+          <div>
+            <div className="flex items-center justify-between gap-3 md:mb-4 md:block md:pt-2">
               <Link
                 href="/"
                 className="font-display text-[clamp(1.55rem,7vw,1.9rem)] leading-none font-semibold tracking-[-0.01em] whitespace-nowrap text-ink md:text-[1.9rem] md:leading-[0.95] md:tracking-[-0.015em] md:whitespace-normal lg:text-[2.2rem]"

@@ -31,7 +31,8 @@ type Placeholder = { index: number; src: string };
 
 const EXHIBITION_WALL_WIDTH = 320;
 const EXHIBITION_WALL_HEIGHT = 170;
-const PHONE_QUERY = "(max-width: 767px)";
+// The wall needs 640px plus 288px for the tablet sidebar, gap and margins.
+const WALL_FITS_QUERY = "(min-width: 928px)";
 
 // Every other Jaima grid photo spans half the row.
 const JAIMA_EDITORIAL_PLACEMENTS: Partial<Record<number, string>> = {
@@ -49,13 +50,13 @@ const slideshowSizes = (image: ImageItem) =>
 const photoButtonLabel = (image: ImageItem, index: number, count: number) =>
   `Photo ${index + 1} of ${count}: ${image.alt.replace(/[.\s]+$/, "")}. Open in slideshow.`;
 
-// "desktop" and "phone" mark the selected view before hydration, when
+// "wide" and "narrow" mark the selected view before hydration, when
 // Jaima's default view is chosen by CSS breakpoint.
 const viewModeButtonStates = {
   on: "text-accent underline",
   off: "text-muted hover:text-accent",
-  desktop: "text-muted max-md:hover:text-accent md:text-accent md:underline",
-  phone: "text-accent underline md:text-muted md:no-underline md:hover:text-accent",
+  wide: "text-muted min-[928px]:text-accent min-[928px]:underline",
+  narrow: "text-accent underline min-[928px]:text-muted min-[928px]:no-underline",
 };
 
 const controlClass =
@@ -66,7 +67,7 @@ function ViewModeButton({
   children,
   onClick,
 }: {
-  active: boolean | "desktop" | "phone";
+  active: boolean | "wide" | "narrow";
   children: ReactNode;
   onClick: () => void;
 }) {
@@ -84,41 +85,22 @@ function ViewModeButton({
   );
 }
 
-function ProjectStatement({
-  paragraphs,
-  withRule = true,
-}: {
-  paragraphs: readonly string[];
-  withRule?: boolean;
-}) {
-  return (
-    <div
-      className={`w-full ${
-        withRule ? "border-t border-line pt-5" : ""
-      }`}
-    >
-      <BodyText paragraphs={paragraphs} />
-    </div>
-  );
-}
-
 export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
   const { images } = gallery;
   const isExhibitionGallery = gallery.layout === "exhibition-wall";
   const [chosenBaseView, setChosenBaseView] = useState<BaseView | null>(null);
   const [placeholder, setPlaceholder] = useState<Placeholder | null>(null);
-  const isPhone = useMediaQuery(PHONE_QUERY);
+  const wallFits = useMediaQuery(WALL_FITS_QUERY);
   const openIndex = useOpenPhoto(images.length);
   const isSlideshow = openIndex !== null;
-  // Jaima opens on the wall, except on phones where its prints are too small
-  // to read. Until the viewport is known, CSS shows the right one (no flash).
+  // CSS selects Jaima's initial layout until the viewport is known.
   const defaultBaseView = !isExhibitionGallery
     ? "sequence"
-    : isPhone === null
+    : wallFits === null
       ? null
-      : isPhone
-        ? "sequence"
-        : "wall";
+      : wallFits
+        ? "wall"
+        : "sequence";
   const baseView = chosenBaseView ?? defaultBaseView;
   const isUndecided = baseView === null;
   const lastOpenIndex = useRef(0);
@@ -188,7 +170,7 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
             <>
               <ViewModeButton
                 active={
-                  isSlideshow ? false : isUndecided ? "desktop" : baseView === "wall"
+                  isSlideshow ? false : isUndecided ? "wide" : baseView === "wall"
                 }
                 onClick={() => chooseBaseView("wall")}
               >
@@ -199,7 +181,7 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
           ) : null}
           <ViewModeButton
             active={
-              isSlideshow ? false : isUndecided ? "phone" : baseView === "sequence"
+              isSlideshow ? false : isUndecided ? "narrow" : baseView === "sequence"
             }
             onClick={() => chooseBaseView("sequence")}
           >
@@ -220,14 +202,6 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
         </div>
       </div>
 
-      {/* Above the photos in the sequence; below the photo in the slideshow,
-          so the photo always fits the screen. */}
-      {statement && !isExhibitionGallery && !isSlideshow ? (
-        <div className="mx-auto mt-8 w-full max-w-5xl">
-          <ProjectStatement paragraphs={statement} />
-        </div>
-      ) : null}
-
       {isSlideshow ? (
         <Slideshow
           images={images}
@@ -237,7 +211,7 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
         />
       ) : null}
       {!isSlideshow && isExhibitionGallery && (isUndecided || baseView === "wall") ? (
-        <div className={isUndecided ? "max-md:hidden" : undefined}>
+        <div className={isUndecided ? "max-[928px]:hidden" : undefined}>
           <ExhibitionWall
             images={images}
             onSelect={selectImage}
@@ -246,9 +220,10 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
         </div>
       ) : null}
       {!isSlideshow && (isUndecided || baseView === "sequence") ? (
-        <div className={isUndecided ? "md:hidden" : undefined}>
+        <div className={isUndecided ? "min-[928px]:hidden" : undefined}>
           <PhotoSequence
             images={images}
+            statement={isExhibitionGallery ? null : statement}
             onSelect={selectImage}
             layout={
               isExhibitionGallery
@@ -264,12 +239,12 @@ export default function GalleryViewer({ gallery }: { gallery: Gallery }) {
 
       {statement && isExhibitionGallery ? (
         <div className="mx-auto mt-6 w-full max-w-6xl py-5 md:py-7">
-          <ProjectStatement paragraphs={statement} withRule={false} />
+          <BodyText paragraphs={statement} />
         </div>
       ) : null}
       {statement && !isExhibitionGallery && isSlideshow ? (
-        <div className="mx-auto mt-10 w-full max-w-5xl">
-          <ProjectStatement paragraphs={statement} />
+        <div className="mx-auto mt-10 w-full max-w-5xl border-t border-line pt-5">
+          <BodyText paragraphs={statement} />
         </div>
       ) : null}
     </section>
@@ -296,11 +271,13 @@ const sequenceContainerClass: Record<SequenceLayout, string> = {
 // doesn't download for nothing.
 function PhotoSequence({
   images,
+  statement,
   onSelect,
   layout,
   eager,
 }: {
   images: readonly ImageItem[];
+  statement: readonly string[] | null;
   onSelect: (index: number, thumbnail: HTMLImageElement | null) => void;
   layout: SequenceLayout;
   eager: boolean;
@@ -314,7 +291,7 @@ function PhotoSequence({
         : layout === "masonry"
           ? "lg:row-start-1 lg:col-start-(--column) lg:mt-(--offset)"
           : isLead
-            ? "self-start md:col-span-2 md:mx-auto md:max-w-[78%]"
+            ? "flex flex-col gap-6 self-start md:col-span-2 md:flex-col-reverse md:gap-8"
             : "self-start";
     // The width each photo is shown at on desktop, capped where its grid
     // stops growing, so large screens don't download more than they show.
@@ -343,7 +320,9 @@ function PhotoSequence({
           onClick={(event) =>
             onSelect(index, event.currentTarget.querySelector("img"))
           }
-          className="block w-full cursor-zoom-in bg-wash"
+          className={`block w-full cursor-zoom-in bg-wash ${
+            isLead && layout === "standard" ? "md:mx-auto md:max-w-[78%]" : ""
+          }`}
           aria-label={photoButtonLabel(image, index, images.length)}
         >
           <Image
@@ -359,13 +338,19 @@ function PhotoSequence({
             decoding="async"
           />
         </button>
+        {/* The photo leads on phones. Desktop keeps the statement above it. */}
+        {isLead && statement ? (
+          <div className="md:border-t md:border-line md:pt-5">
+            <BodyText paragraphs={statement} />
+          </div>
+        ) : null}
       </figure>
     );
   };
 
   return (
     <div
-      className={`mx-auto mt-8 ${sequenceContainerClass[layout]}`}
+      className={`mx-auto mt-5 md:mt-8 ${sequenceContainerClass[layout]}`}
       role="list"
       aria-label="Photographs"
     >
