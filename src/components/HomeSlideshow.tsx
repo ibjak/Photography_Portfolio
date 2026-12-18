@@ -33,8 +33,13 @@ type HomeSlideshowProps = {
 };
 
 export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
-  const [requested, setRequested] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [{ index: requested, manual }, setRequest] = useState({
+    index: 0,
+    manual: false,
+  });
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const isPaused = hovered || focusWithin;
   const allowsMotion =
     useMediaQuery("(prefers-reduced-motion: no-preference)") === true;
   const isPageVisible = usePageVisible();
@@ -48,7 +53,10 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
 
   const stepSlide = useCallback(
     (delta: number) =>
-      setRequested((index) => wrapIndex(index + delta, slides.length)),
+      setRequest(({ index }) => ({
+        index: wrapIndex(index + delta, slides.length),
+        manual: true,
+      })),
     [slides.length],
   );
 
@@ -70,7 +78,7 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
     }
 
     const timeoutId = window.setTimeout(
-      () => setRequested(wrapIndex(shown + 1, slides.length)),
+      () => setRequest({ index: wrapIndex(shown + 1, slides.length), manual: false }),
       AUTOPLAY_INTERVAL_MS,
     );
     return () => window.clearTimeout(timeoutId);
@@ -92,13 +100,19 @@ export default function HomeSlideshow({ slides }: HomeSlideshowProps) {
       <h1 id="home-title" className="sr-only">
         Ivan Badanjak Photography
       </h1>
+      {/* Announce requested photos once displayed, never the autoplay cycle. */}
+      <span className="sr-only" aria-live="polite" aria-atomic="true">
+        {manual && requested === shown
+          ? `Homepage photo ${shown + 1} of ${slides.length}: ${currentSlide.series ?? currentSlide.alt}`
+          : null}
+      </span>
       <figure
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocusCapture={() => setIsPaused(true)}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setFocusWithin(true)}
         onBlurCapture={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) {
-            setIsPaused(false);
+            setFocusWithin(false);
           }
         }}
       >

@@ -63,8 +63,13 @@ function portraitLead(image: ImageItem) {
   };
 }
 
+function photoLabel(image: ImageItem, index: number, count: number) {
+  const description = image.series ?? image.alt;
+  return `Photo ${index + 1} of ${count}: ${description.replace(/[.\s]+$/, "")}.`;
+}
+
 const photoButtonLabel = (image: ImageItem, index: number, count: number) =>
-  `Photo ${index + 1} of ${count}: ${image.alt.replace(/[.\s]+$/, "")}. Open in slideshow.`;
+  `${photoLabel(image, index, count)} Open in slideshow.`;
 
 // "wide" and "narrow" mark the selected view before hydration, when
 // Jaima's default view is chosen by CSS breakpoint.
@@ -519,9 +524,9 @@ function Slideshow({
         >
           <span aria-hidden="true">←</span> Previous
         </button>
-        <span className="text-xs tabular-nums" aria-live="polite">
-          <span className="sr-only">Photo </span>
-          {shown + 1} / {images.length}
+        <span className="text-xs tabular-nums" aria-live="polite" aria-atomic="true">
+          <span aria-hidden="true">{shown + 1} / {images.length}</span>
+          <span className="sr-only">{photoLabel(image, shown, images.length)}</span>
         </span>
         <button
           ref={nextButton}
@@ -566,11 +571,10 @@ function Slideshow({
           />
         </div>
         {image.caption ? (
-          // The caption is also the photo's description, so screen readers
-          // already have it from the image.
+          // Suppress only captions already read verbatim as the image alt.
           <figcaption
             className="mx-auto mt-3 max-w-[36rem] text-center text-[13px] leading-5 text-pretty text-muted"
-            aria-hidden="true"
+            aria-hidden={image.caption === image.alt}
           >
             {image.caption}
           </figcaption>

@@ -1,8 +1,11 @@
 import { photoManifest } from "./photoManifest";
+import photoDescriptions from "./photoDescriptions.json";
 
 export type ImageItem = {
   src: string;
   alt: string;
+  // Only for numbered fallbacks, when a control already gives the position.
+  series?: string;
   width: number;
   height: number;
   // Written in Lightroom and read from the file by `npm run photos`.
@@ -42,7 +45,7 @@ export type HomeSlide = ImageItem & {
   albumLabel: string;
 };
 
-type ImageAlt = string | ((position: number) => string);
+const descriptions: Readonly<Partial<Record<string, string>>> = photoDescriptions;
 
 const sourceFiles = new Map<string, string>();
 
@@ -64,21 +67,27 @@ const getPhotoInfo = (folder: string, fileName: string) => {
 
   const src = `/photos/${info.hash}.jpg`;
   sourceFiles.set(src, file);
-  return { ...info, src };
+  return { ...info, src, file };
 };
 
 const createImage = (
   folder: string,
   fileName: string,
-  alt: string,
+  fallback: string | { series: string; position: number },
   wallPlacement?: ImageItem["wallPlacement"],
 ): ImageItem => {
-  const { width, height, caption, src } = getPhotoInfo(folder, fileName);
+  const { width, height, caption, src, file } = getPhotoInfo(folder, fileName);
+  const description = descriptions[file]?.trim() || caption;
+  const numbered = typeof fallback !== "string";
+  const alt = description ?? (numbered
+    ? `${fallback.series} photo ${fallback.position}`
+    : fallback);
 
-  // A caption embedded in the photograph also serves as its description.
+  // A dedicated description never changes the visible Lightroom caption.
   return {
     src,
-    alt: caption ?? alt,
+    alt,
+    ...(!description && numbered ? { series: fallback.series } : {}),
     width,
     height,
     ...(caption ? { caption } : {}),
@@ -89,13 +98,13 @@ const createImage = (
 const createImageSet = (
   folder: string,
   fileNames: readonly string[],
-  alt: ImageAlt,
+  fallback: string | { series: string },
 ): ImageItem[] =>
   fileNames.map((fileName, index) =>
     createImage(
       folder,
       fileName,
-      typeof alt === "function" ? alt(index + 1) : alt,
+      typeof fallback === "string" ? fallback : { ...fallback, position: index + 1 },
     ),
   );
 
@@ -117,7 +126,7 @@ const qatarPrixImages = createImageSet(
     "IAB_20251005_03921.jpg",
     "IAB_20251005_03801.jpg",
   ],
-  (position) => `Qatar Prix De L'Arc De Triomphe 2025 photo ${position}`,
+  { series: "Qatar Prix De L'Arc De Triomphe 2025" },
 );
 
 const bataclanImages = createImageSet(
@@ -289,7 +298,7 @@ const parisFashionWeekImages = createImageSet(
     "IAB_20251003_02443.jpg",
     "IAB_20251003_02461.jpg",
   ],
-  (position) => `Paris Fashion Week 2025 photo ${position}`,
+  { series: "Paris Fashion Week 2025" },
 );
 
 const winnersInParisImages = createImageSet(
@@ -306,10 +315,6 @@ const winnersInParisImages = createImageSet(
   ],
   "PSG supporters celebrating the UEFA Champions League win in Paris, June 2026.",
 );
-
-const ssdNeonPhotoNumbers = [
-  1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-] as const;
 
 const ssdNeonImages = createImageSet(
   "SSD%20Neon%20",
@@ -332,7 +337,7 @@ const ssdNeonImages = createImageSet(
     "IAB_20251202_00146.jpg",
     "IAB_20251202_00151.jpg",
   ],
-  (position) => `SSD Neon photo ${ssdNeonPhotoNumbers[position - 1]}`,
+  { series: "SSD Neon" },
 );
 
 const dogsImages = createImageSet(
@@ -366,7 +371,7 @@ const dogsImages = createImageSet(
     "IAB_20260104_00030.jpg",
     "IAB_20260115_00044.jpg",
   ],
-  (position) => `Dogs photo ${position}`,
+  { series: "Dogs" },
 );
 
 export const presences = [

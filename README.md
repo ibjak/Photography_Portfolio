@@ -29,6 +29,12 @@ npm run build
 
 The site builds `/photos/<hash>.jpg` only for the gallery selection. Web copies preserve compressed image data, orientation, colour profiles, author, copyright and published captions. They omit camera and location metadata. Replacing an export changes its URL without changing the album link. The originals are still tracked by Git. Anyone with repository access can read them, including old versions from history.
 
+## Photograph descriptions
+
+Add approved alternative text to `src/lib/photoDescriptions.json`. Use the exact path inside `Photo Gallery/` as the key (including spaces and capitalization, as in `src/lib/photoManifest.ts`). Use a short description of what distinguishes the frame as the value. Leave unreviewed entries out. Descriptions are public and follow the file when its position changes.
+
+The site uses that text for images and link previews, then falls back to the embedded caption, then the existing gallery description or numbered label. A separate description does not change the Lightroom caption shown under the photograph. Check the description again after replacing an export under the same name.
+
 ## Project structure
 
 - `src/app/` contains routes, metadata, global styles, the sitemap, and robots rules.
