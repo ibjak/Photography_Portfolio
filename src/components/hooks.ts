@@ -2,7 +2,9 @@
 
 import { getImageProps } from "next/image";
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -14,6 +16,8 @@ import type { ImageItem } from "@/lib/portfolio";
 const SWIPE_THRESHOLD_PX = 40;
 const PHOTO_PARAM = "photo";
 const PHOTO_CHANGE_EVENT = "portfolio:photochange";
+
+export const MobileMenuOpen = createContext(false);
 
 export const wrapIndex = (index: number, length: number) =>
   ((index % length) + length) % length;
@@ -56,8 +60,9 @@ export function useSlideKeys(
   enabled = true,
   onEscape?: () => void,
 ) {
+  const menuOpen = useContext(MobileMenuOpen);
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || menuOpen) {
       return;
     }
 
@@ -92,7 +97,7 @@ export function useSlideKeys(
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [enabled, onEscape, onStep]);
+  }, [enabled, menuOpen, onEscape, onStep]);
 }
 
 export function useSwipe(onStep: (delta: number) => void) {
@@ -132,13 +137,15 @@ function subscribeToPhotoParam(onChange: () => void) {
   };
 }
 
-// The open slideshow photo lives in the address bar (?photo=3), so a photo can
-// be linked to and the browser's Back button returns to the grid. Returns the
-// zero-based index, or null when no photo is open (and while server rendering).
+export const readPhotoParam = () =>
+  new URLSearchParams(window.location.search).get(PHOTO_PARAM);
+
+// Query positions start at 1. The viewer uses a zero-based index, or null
+// when no photo is open (and while server rendering).
 export function useOpenPhoto(count: number) {
   const value = useSyncExternalStore(
     subscribeToPhotoParam,
-    () => new URLSearchParams(window.location.search).get(PHOTO_PARAM),
+    readPhotoParam,
     () => null,
   );
   const position = value === null ? Number.NaN : Number(value);

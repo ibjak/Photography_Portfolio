@@ -44,17 +44,27 @@ export type HomeSlide = ImageItem & {
 
 type ImageAlt = string | ((position: number) => string);
 
+const sourceFiles = new Map<string, string>();
+
+export function getSourceFile(image: ImageItem) {
+  const file = sourceFiles.get(image.src);
+  if (!file) throw new Error(`Unknown photo: ${image.src}`);
+  return file;
+}
+
 const getPhotoInfo = (folder: string, fileName: string) => {
   const file = `${decodeURIComponent(folder)}/${fileName}`;
   const info = photoManifest[file];
 
   if (!info) {
     throw new Error(
-      `Missing photograph: public/Photo Gallery/${file}. If the file exists, run "npm run photos".`,
+      `Missing photograph: Photo Gallery/${file}. If the file exists, run "npm run photos".`,
     );
   }
 
-  return info;
+  const src = `/photos/${info.hash}.jpg`;
+  sourceFiles.set(src, file);
+  return { ...info, src };
 };
 
 const createImage = (
@@ -63,11 +73,11 @@ const createImage = (
   alt: string,
   wallPlacement?: ImageItem["wallPlacement"],
 ): ImageItem => {
-  const { width, height, caption } = getPhotoInfo(folder, fileName);
+  const { width, height, caption, src } = getPhotoInfo(folder, fileName);
 
   // A caption embedded in the photograph also serves as its description.
   return {
-    src: `/Photo%20Gallery/${folder}/${fileName}`,
+    src,
     alt: caption ?? alt,
     width,
     height,
@@ -502,7 +512,7 @@ export function getAdjacentGalleries(galleryKey: GalleryKey) {
 }
 
 const findImageByFileName = (images: readonly ImageItem[], fileName: string) =>
-  images.find((image) => image.src.endsWith(`/${fileName}`));
+  images.find((image) => getSourceFile(image).endsWith(`/${fileName}`));
 
 const createHomeSlide = (
   gallery: GalleryKey,

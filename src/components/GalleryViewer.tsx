@@ -286,11 +286,12 @@ const sequenceContainerClass: Record<SequenceLayout, string> = {
   editorial:
     "grid max-w-6xl grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-12 md:gap-x-10 md:gap-y-16",
   // One column below laptop width; three side by side from there up.
-  masonry: "flex max-w-5xl flex-col gap-6 lg:flex-row lg:items-start lg:gap-8",
+  masonry:
+    "grid max-w-5xl gap-6 lg:grid-cols-3 lg:items-start lg:gap-8 lg:[--print-gap:2rem]",
 };
 
 // `standard` leads with one wide photo followed by two columns; `editorial`
-// is Jaima's 12-column grid; `masonry` is Paris Fashion Week's columns.
+// is Jaima's 12-column grid; `masonry` is used by Dogs and Paris Fashion Week.
 // `eager` is false while a hidden copy is server-rendered, so its first photo
 // doesn't download for nothing.
 function PhotoSequence({
@@ -304,13 +305,14 @@ function PhotoSequence({
   layout: SequenceLayout;
   eager: boolean;
 }) {
+  const positions = layout === "masonry" ? masonryPositions(images) : null;
   const renderPhoto = (image: ImageItem, index: number) => {
     const isLead = index === 0;
     const placement =
       layout === "editorial"
         ? `self-start ${JAIMA_EDITORIAL_PLACEMENTS[index] ?? "md:col-span-6"}`
         : layout === "masonry"
-          ? ""
+          ? "lg:row-start-1 lg:col-start-(--column) lg:mt-(--offset)"
           : isLead
             ? "self-start md:col-span-2 md:mx-auto md:max-w-[78%]"
             : "self-start";
@@ -333,9 +335,7 @@ function PhotoSequence({
         key={image.src}
         id={`photo-${index + 1}`}
         className={`w-full ${placement}`}
-        // In the single column the masonry columns dissolve, and this keeps
-        // the photos in sequence.
-        style={layout === "masonry" ? { order: index } : undefined}
+        style={positions?.[index]}
         role="listitem"
       >
         <button
@@ -363,29 +363,13 @@ function PhotoSequence({
     );
   };
 
-  // Masonry: photos are dealt into columns in sequence, so the grid reads
-  // across in order; see dealIntoColumns. Fixed per gallery, so it looks the
-  // same in every browser.
-  const masonryColumns =
-    layout === "masonry" ? dealIntoColumns(images, MASONRY_COLUMNS) : null;
-
   return (
     <div
       className={`mx-auto mt-8 ${sequenceContainerClass[layout]}`}
       role="list"
       aria-label="Photographs"
     >
-      {masonryColumns
-        ? masonryColumns.map((column, columnIndex) => (
-            <div
-              key={columnIndex}
-              className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-8"
-              role="none"
-            >
-              {column.map(({ image, index }) => renderPhoto(image, index))}
-            </div>
-          ))
-        : images.map((image, index) => renderPhoto(image, index))}
+      {images.map(renderPhoto)}
     </div>
   );
 }
@@ -399,8 +383,6 @@ const MASONRY_EVEN = 0.25;
 // shortest one, so the sequence still reads roughly row by row.
 const MASONRY_SLACK = 0.6;
 
-type MasonryCell = { image: ImageItem; index: number };
-
 function spread(heights: readonly number[]) {
   return Math.max(...heights) - Math.min(...heights);
 }
@@ -409,10 +391,8 @@ function spread(heights: readonly number[]) {
 // on. If that leaves one column hanging well below the others, the photos
 // are instead dealt so the columns end as evenly as possible, each one still
 // going into one of the shortest columns at its turn.
-function dealIntoColumns(
-  images: readonly ImageItem[],
-  count: number,
-): MasonryCell[][] {
+function masonryPositions(images: readonly ImageItem[]): CSSProperties[] {
+  const count = MASONRY_COLUMNS;
   const heightOf = (image: ImageItem) => image.height / image.width + MASONRY_GAP;
   const roundRobin = images.map((_, index) => index % count);
   const roundRobinHeights = Array<number>(count).fill(0);
@@ -425,11 +405,19 @@ function dealIntoColumns(
       ? roundRobin
       : evenAssignment(images.map(heightOf), count);
 
-  const columns = Array.from({ length: count }, () => [] as MasonryCell[]);
-  images.forEach((image, index) => {
-    columns[assignment[index]].push({ image, index });
+  // Keep the DOM in reading order. Desktop prints share one grid row.
+  // Vertical margins in percent resolve against the width of their column.
+  const columns = Array.from({ length: count }, () => ({ height: 0, gaps: 0 }));
+  return images.map((image, index) => {
+    const column = columns[assignment[index]];
+    const style = {
+      "--column": assignment[index] + 1,
+      "--offset": `calc(${column.height * 100}% + ${column.gaps} * var(--print-gap))`,
+    } as CSSProperties;
+    column.height += image.height / image.width;
+    column.gaps += 1;
+    return style;
   });
-  return columns;
 }
 
 // Finds, photo by photo, the choice of column that leaves the most even
@@ -525,7 +513,7 @@ function Slideshow({
         </button>
         <span className="text-xs tabular-nums" aria-live="polite">
           <span className="sr-only">Photo </span>
-          {index + 1} / {images.length}
+          {shown + 1} / {images.length}
         </span>
         <button
           ref={nextButton}

@@ -13,7 +13,7 @@ Preserve the existing visual identity unless the user explicitly approves a rede
 - Preserve original image aspect ratios. Default to `object-contain` or intrinsic sizing.
 - Do not crop documentary photographs. `object-cover` is allowed only where the existing approved composition already uses it, such as Jaima's exhibition-wall thumbnails; do not extend that treatment without approval.
 - Do not change captions, project statements, names, dates, locations, or alt text in ways that alter their editorial meaning without user approval.
-- Treat `public/Photo Gallery/` as source material. Avoid destructive or bulk image operations.
+- Treat `Photo Gallery/` as source material. Avoid destructive or bulk image operations.
 
 ## Existing design language
 
@@ -37,7 +37,8 @@ Preserve the existing visual identity unless the user explicitly approves a rede
 - `src/app/globals.css`: global design tokens, transitions, and exhibition-wall styling.
 - `src/app/[section]/[slug]/page.tsx`: gallery routes and route metadata.
 - `src/app/layout.tsx`: global metadata and root layout.
-- `public/Photo Gallery/`: original portfolio image assets.
+- `Photo Gallery/`: original portfolio image assets, kept outside `public/`.
+- `src/app/photos/[name]/route.ts`: static web copies of the gallery selection, with metadata filtered by `src/lib/webPhoto.ts`.
 
 ## Collaboration boundaries
 

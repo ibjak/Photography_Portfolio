@@ -14,19 +14,22 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   outputFileTracingRoot: process.cwd(),
-  // The link-preview images (src/app/share) read the photographs only while
-  // the site is built; every one is made then. Without this, Vercel packs the
-  // whole photo folder into that function and rejects it as over 250 MB.
+  // Both image routes are generated at build time. Keep the originals out
+  // of the deployed functions.
   outputFileTracingExcludes: {
-    "/share/*": ["./public/Photo Gallery/**/*"],
+    "/share/*": ["./Photo Gallery/**/*"],
+    "/photos/*": ["./Photo Gallery/**/*"],
   },
   images: {
+    localPatterns: [
+      { pathname: "/photos/*", search: "" },
+      { pathname: "/social-icons/*", search: "" },
+    ],
     qualities: [75],
     // The photographs are exported 2000-2500px wide, so nothing larger than
     // 2560 is ever useful (the default list goes up to 3840).
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560],
-    // Photographs never change once published, so resized copies can be kept
-    // for a month instead of being regenerated every week.
+    // New exports get new content-based URLs.
     minimumCacheTTL: 2678400,
   },
   async headers() {
@@ -34,10 +37,6 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
-      },
-      {
-        source: "/Photo%20Gallery/:path*",
-        headers: [{ key: "Cache-Control", value: imageCacheControl }],
       },
       {
         source: "/social-icons/:path*",

@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { contact, presences } from "@/lib/portfolio";
+import { closePhoto, MobileMenuOpen, readPhotoParam, useMediaQuery } from "./hooks";
 
 export type NavigationItem = {
   href: string;
@@ -89,8 +90,24 @@ export default function PortfolioShell({
   const pathname = usePathname();
   // Remembering the page the phone menu was opened on closes it on navigation.
   const [menuOpenedOn, setMenuOpenedOn] = useState<string | null>(null);
-  const isMobileNavOpen = menuOpenedOn === pathname;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const isMobile = useMediaQuery("(width < 48rem)");
+  const isMobileNavOpen = isMobile === true && menuOpenedOn === pathname;
   const closeMobileNav = () => setMenuOpenedOn(null);
+
+  useEffect(() => {
+    if (!isMobileNavOpen) return;
+
+    const dismissMenu = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpenedOn(null);
+        menuButton.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", dismissMenu);
+    return () => window.removeEventListener("keydown", dismissMenu);
+  }, [isMobileNavOpen]);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -112,6 +129,7 @@ export default function PortfolioShell({
                 Ivan Badanjak
               </Link>
               <button
+                ref={menuButton}
                 type="button"
                 onClick={() => setMenuOpenedOn(isMobileNavOpen ? null : pathname)}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line text-ink transition-colors hover:text-accent md:hidden"
@@ -164,7 +182,14 @@ export default function PortfolioShell({
                               href={item.href}
                               className={navLinkClass(isActive)}
                               aria-current={isActive ? "page" : undefined}
-                              onClick={closeMobileNav}
+                              onNavigate={(event) => {
+                                closeMobileNav();
+                                // Use the slideshow's history entry when reselecting its gallery.
+                                if (isActive && readPhotoParam() !== null) {
+                                  event.preventDefault();
+                                  closePhoto();
+                                }
+                              }}
                             >
                               {item.label}
                             </Link>
@@ -203,7 +228,7 @@ export default function PortfolioShell({
             }
           }}
         >
-          {children}
+          <MobileMenuOpen value={isMobileNavOpen}>{children}</MobileMenuOpen>
         </main>
 
         {/* On phones the sidebar footer only shows inside the open menu, so the

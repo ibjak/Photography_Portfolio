@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { getSourceFile } from "@/lib/portfolio";
 import { SHARE_IMAGE_SIZE, shareImageSources } from "@/lib/siteMetadata";
 
 // Link-preview images, built once per deploy (never at request time). Each
@@ -27,7 +28,7 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
-  const file = path.join(process.cwd(), "public", decodeURIComponent(source.src));
+  const file = path.join(process.cwd(), "Photo Gallery", getSourceFile(source));
   const photo = await sharp(await readFile(file))
     .rotate()
     .resize({
