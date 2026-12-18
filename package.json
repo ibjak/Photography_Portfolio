@@ -6,7 +6,8 @@
     "dev": "npm run photos && next dev",
     "build": "npm run photos && npm run lint && next build",
     "start": "next start",
-    "lint": "eslint src scripts next.config.ts",
+    "lint": "eslint src scripts tests next.config.ts playwright.config.ts",
+    "test": "npm run photos -- --check && npm run build && playwright test",
     "typecheck": "tsc --noEmit",
     "photos": "node scripts/photos.mjs"
   },
@@ -17,6 +18,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

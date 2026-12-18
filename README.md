@@ -21,6 +21,31 @@ npm run lint
 npm run build
 ```
 
+## Regression tests
+
+After `npm ci`, install the Chromium test browser once per machine (and again
+after updating Playwright):
+
+```bash
+npx playwright install chromium --only-shell
+npm test
+```
+
+`npm test` checks the photo manifest, builds the site and runs Playwright on
+`127.0.0.1:3177`. Keep that port free and stop any other production preview
+using this checkout's `.next` build before testing. The test server stops
+automatically. No deployment or live domain is involved.
+
+The suite checks public image delivery and metadata, layout at four widths,
+keyboard and touch navigation, shared photo links, reduced motion and Jaima's
+wall. It compares rendered images with the sequence in `src/lib/portfolio.ts`,
+so intentional edits to that file become the new reference. Review the
+sequence and the wording of descriptions separately when editing content.
+
+To rerun one test against the most recent build, use
+`npx playwright test -g "Jaima changes"`. Failure screenshots are local to
+`test-results/` and can contain photographs. Keep them private.
+
 ## Adding photographs
 
 1. Put JPEG exports in an album folder inside `Photo Gallery/` at the project root, alongside `src/`. Keep source photographs out of `public/`.
