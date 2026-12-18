@@ -47,6 +47,22 @@ const slideshowSizes = (image: ImageItem) =>
     image.width / image.height
   ).toFixed(4)}))`;
 
+// Keep a portrait lead and its focus outline within the available height.
+// On phones the introduction follows the photograph, so it needs less room.
+function portraitLead(image: ImageItem) {
+  const ratio = (image.width / image.height).toFixed(5);
+  const phone = `calc(max(16rem, 100svh - 17rem) * ${ratio})`;
+  const desktop = `calc(max(16rem, 100svh - 21.5rem) * ${ratio})`;
+  return {
+    style: { "--phone-width": phone, "--desktop-width": desktop } as CSSProperties,
+    sizes: [
+      `(max-width: 767px) min(100vw - 3rem, ${phone})`,
+      `(max-width: 1023px) min((100vw - 18rem) * 0.78, ${desktop})`,
+      `min((100vw - 21rem) * 0.78, 50rem, ${desktop})`,
+    ].join(", "),
+  };
+}
+
 const photoButtonLabel = (image: ImageItem, index: number, count: number) =>
   `Photo ${index + 1} of ${count}: ${image.alt.replace(/[.\s]+$/, "")}. Open in slideshow.`;
 
@@ -305,6 +321,10 @@ function PhotoSequence({
           : isLead
             ? "min(65vw, 50rem)"
             : "min(40vw, 31rem)";
+    const portrait =
+      isLead && layout === "standard" && image.height > image.width
+        ? portraitLead(image)
+        : null;
     const isPriority = isLead && eager;
 
     return (
@@ -320,9 +340,12 @@ function PhotoSequence({
           onClick={(event) =>
             onSelect(index, event.currentTarget.querySelector("img"))
           }
-          className={`block w-full cursor-zoom-in bg-wash ${
-            isLead && layout === "standard" ? "md:mx-auto md:max-w-[78%]" : ""
+          className={`block cursor-zoom-in bg-wash ${
+            isLead && layout === "standard" ? "mx-auto md:max-w-[78%]" : ""
+          } ${
+            portrait ? "w-(--phone-width) max-w-full md:w-(--desktop-width)" : "w-full"
           }`}
+          style={portrait?.style}
           aria-label={photoButtonLabel(image, index, images.length)}
         >
           <Image
@@ -331,7 +354,7 @@ function PhotoSequence({
             alt={image.alt}
             width={image.width}
             height={image.height}
-            sizes={`(max-width: 767px) calc(100vw - 3rem), ${desktopWidth}`}
+            sizes={portrait?.sizes ?? `(max-width: 767px) calc(100vw - 3rem), ${desktopWidth}`}
             className="photo-fade block h-auto w-full"
             loading={isPriority ? "eager" : "lazy"}
             fetchPriority={isPriority ? "high" : undefined}
