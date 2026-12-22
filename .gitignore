@@ -22,6 +22,9 @@
 # production
 /build
 
+# web copies of the photographs, made by `npm run photos`
+/public/photos/
+
 # misc
 .DS_Store
 *.pem

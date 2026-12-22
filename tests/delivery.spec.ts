@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import descriptions from "../src/lib/photoDescriptions.json";
@@ -29,6 +30,19 @@ test("only selected web copies are public", async ({ request }) => {
       expect(copy.status(), file).toBe(404);
     }
   }
+});
+
+test("web copies are static files that the image optimizer shrinks", async ({ request }) => {
+  // Vercel passes images from a route through at full size.
+  expect(readdirSync("public/photos").sort()).toEqual(
+    photos.map((photo) => photo.src.replace("/photos/", "")).sort(),
+  );
+  for (const photo of photos) {
+    expect(Math.max(photo.width, photo.height), photo.src).toBeLessThanOrEqual(2560);
+  }
+  const url = `/_next/image?url=${encodeURIComponent(photos[0].src)}&w=640&q=75`;
+  const small = await sharp(await (await request.get(url)).body()).metadata();
+  expect(small.width).toBe(640);
 });
 
 test("web copies preserve dimensions and omit private metadata", async ({ request }) => {
