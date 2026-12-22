@@ -14,11 +14,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactCompiler: true,
   outputFileTracingRoot: process.cwd(),
-  // Both image routes are generated at build time. Keep the originals out
-  // of the deployed functions.
+  // Link previews are generated at build time. Keep the originals out of the
+  // deployed function.
   outputFileTracingExcludes: {
     "/share/*": ["./Photo Gallery/**/*"],
-    "/photos/*": ["./Photo Gallery/**/*"],
   },
   images: {
     localPatterns: [
@@ -26,8 +25,8 @@ const nextConfig: NextConfig = {
       { pathname: "/social-icons/*", search: "" },
     ],
     qualities: [75],
-    // The photographs are exported 2000-2500px wide, so nothing larger than
-    // 2560 is ever useful (the default list goes up to 3840).
+    // Web copies are at most 2560px (MAX_SIDE in scripts/webPhoto.mjs), so
+    // nothing larger is useful (the default list goes up to 3840).
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560],
     // New exports get new content-based URLs.
     minimumCacheTTL: 2678400,
@@ -37,6 +36,13 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        // Named after their content, so a changed photo gets a new address.
+        source: "/photos/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=2678400, immutable" },
+        ],
       },
       {
         source: "/social-icons/:path*",

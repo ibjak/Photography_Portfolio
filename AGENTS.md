@@ -38,7 +38,7 @@ Preserve the existing visual identity unless the user explicitly approves a rede
 - `src/app/[section]/[slug]/page.tsx`: gallery routes and route metadata.
 - `src/app/layout.tsx`: global metadata and root layout.
 - `Photo Gallery/`: original portfolio image assets, kept outside `public/`.
-- `src/app/photos/[name]/route.ts`: static web copies of the gallery selection, with metadata filtered by `src/lib/webPhoto.ts`.
+- `public/photos/`: web copies of the gallery selection, at most 2560px, made by `npm run photos` with metadata filtered by `scripts/webPhoto.mjs`. Not in Git. They must stay static files: Vercel does not resize images served by a route.
 
 ## Collaboration boundaries
 

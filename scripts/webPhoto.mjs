@@ -2,7 +2,7 @@ import sharp from "sharp";
 
 // Keep only the photographer's credit, rights and published English caption.
 // Never pass through camera EXIF, Lightroom history or embedded thumbnails.
-function creditSegment(xmp: string, caption?: string) {
+function creditSegment(xmp, caption) {
   const creator = /<dc:creator>[\s\S]*?<rdf:li[^>]*>([^<]*)<\/rdf:li>/.exec(xmp)?.[1];
   const rights = /<dc:rights>[\s\S]*?<rdf:li[^>]*>([^<]*)<\/rdf:li>/.exec(xmp)?.[1];
   const description = caption
@@ -30,8 +30,28 @@ function creditSegment(xmp: string, caption?: string) {
   return Buffer.concat([header, payload]);
 }
 
-export async function webPhoto(jpeg: Buffer, caption?: string) {
-  const { orientation, xmp } = await sharp(jpeg).metadata();
+// The longest side a visitor can ever be shown (see deviceSizes in
+// next.config.ts). Larger exports get a smaller web copy.
+const MAX_SIDE = 2560;
+
+export function webSize({ width, height }) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+export async function webPhoto(source, caption) {
+  const { autoOrient, xmp } = await sharp(source).metadata();
+  const size = webSize(autoOrient);
+  const jpeg =
+    size.width === autoOrient.width
+      ? source
+      : await sharp(source)
+          .autoOrient()
+          .resize({ ...size, fit: "fill" })
+          .keepIccProfile()
+          .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
+          .toBuffer();
+  const { orientation } = await sharp(jpeg).metadata();
   const parts = [jpeg.subarray(0, 2)];
   if (orientation && orientation !== 1) {
     // Minimal EXIF with just the orientation tag for rotated exports.
@@ -44,7 +64,7 @@ export async function webPhoto(jpeg: Buffer, caption?: string) {
   }
   parts.push(creditSegment(xmp?.toString("utf8") ?? "", caption));
 
-  // Copy JPEG data without decoding or recompressing. Check every scan so
+  // From here the JPEG data is copied, never recompressed. Check every scan so
   // progressive files cannot carry extra metadata between scans.
   let offset = 2;
   while (offset < jpeg.length) {
